@@ -1697,7 +1697,7 @@
   // Shown beside your name in the header. The team ships several builds a
   // day, so there has to be a way to tell what a given phone is actually
   // running without guessing — tap it and it checks for a newer one.
-  const APP_BUILD = '2026-11-24d';
+  const APP_BUILD = '2026-12-11a';
   // Registration itself lives in its own script in the head, so it survives
   // the app script failing to start.
   const swState = () => window.__sw || {};
@@ -2281,7 +2281,12 @@
       completed: _completedToday.date === todayStr() ? _completedToday.count : 0,
       exports: open.filter(s => s.type === 'export').length,
       imports: open.filter(s => s.type === 'import').length,
-      closing: open.filter(awaitingClosing).length
+      closing: open.filter(awaitingClosing).length,
+      // Weight still in hand: every shipment not yet closed, except those
+      // waiting on a balance (on the Balances tab), whose missing part
+      // hasn't arrived.
+      tonnes: open.filter(s => !shouldBeClosed(s) && !hasArrivalShortfall(s))
+        .reduce((t, s) => t + (Number(s.kg) || weightFor(s, 'higher') || 0), 0) / 1000
     };
     const balanceShipments = shipmentsWithBalance();
     const outstandingShipments = shipmentsWithOutstanding();
@@ -2711,6 +2716,7 @@
         <div class="count"><div class="n">${counts.exports}</div><div class="l">export</div></div>
         <div class="count"><div class="n">${counts.imports}</div><div class="l">import</div></div>
         <div class="count"><div class="n warn">${counts.closing}</div><div class="l">closing</div></div>
+        <div class="count"><div class="n">${counts.tonnes.toLocaleString('en-MY', { minimumFractionDigits:1, maximumFractionDigits:1 })}<span style="font-size:13px;margin-left:2px;">t</span></div><div class="l">open tonnage</div></div>
       </div>
       <div class="filters">
         <span class="${STATE.filter==='all'?'on':''}" data-f="all">All</span>
