@@ -2285,8 +2285,7 @@
       // Weight still in hand: every shipment not yet closed, except those
       // waiting on a balance (on the Balances tab), whose missing part
       // hasn't arrived.
-      tonnes: open.filter(s => !shouldBeClosed(s) && !hasArrivalShortfall(s))
-        .reduce((t, s) => t + (Number(s.kg) || weightFor(s, 'higher') || 0), 0) / 1000
+      tonnes: openTonnageKg(open.filter(s => !shouldBeClosed(s) && !hasArrivalShortfall(s))) / 1000
     };
     const balanceShipments = shipmentsWithBalance();
     const outstandingShipments = shipmentsWithOutstanding();
@@ -2577,6 +2576,23 @@
   // pieces it still owes are chased from Outstanding, not from here.
   const FINISHED_STATUS = l => l === 'Delivered' || l === 'All lots delivered'
     || l === 'Closed short' || l === 'Not received';
+
+  // Weight still to be worked, counted per board line (each house bill on
+  // its own, like the board) so a line at Releasing, or one already
+  // delivered, drops out while the rest of its master still counts.
+  function openTonnageKg(list){
+    let kg = 0;
+    list.forEach(s => {
+      const hs = hawbList(s);
+      const counted = st => st !== 'Releasing' && !FINISHED_STATUS(st);
+      if(!hs.length || !hs.some(h => Number(h.kg) > 0)){
+        if(counted(shipmentStatus(s))) kg += Number(s.kg) || weightFor(s, 'higher') || 0;
+        return;
+      }
+      hs.forEach(h => { if(counted(hawbStatus(s, h))) kg += Number(h.kg) || 0; });
+    });
+    return kg;
+  }
 
   function boardListingHtml(list){
     // One row per consignment: a direct shipment is one row, a consolidation
